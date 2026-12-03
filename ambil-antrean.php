@@ -102,6 +102,24 @@ $detail = $data_klaster_detail[$klaster_id] ?? $data_klaster_detail[1];
     <title>Detail <?php echo htmlspecialchars($klaster['nama_klaster']); ?> - SIPANTAS</title>
     <link rel="stylesheet" href="css/ambil-antrean.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .jaminan-box {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        .jaminan-box select,
+        .jaminan-box input {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            background: #fff;
+            color: #1e293b;
+        }
+    </style>
 </head>
 <body>
 
@@ -124,9 +142,22 @@ $detail = $data_klaster_detail[$klaster_id] ?? $data_klaster_detail[1];
                 <h1><?php echo htmlspecialchars($klaster['nama_klaster']); ?></h1>
                 <p><?php echo htmlspecialchars($klaster['deskripsi']); ?></p>
             </div>
-            <a href="api/proses-antrean.php?klaster_id=<?php echo $klaster['id']; ?>" class="btn-konfirmasi">
-                <i class="fa-solid fa-ticket"></i> Konfirmasi & Ambil Nomor Antrean
-            </a>
+            <form method="POST" action="api/proses-antrean.php">
+                <input type="hidden" name="klaster_id" value="<?php echo (int) $klaster['id']; ?>">
+                <div class="jaminan-box">
+                    <label for="jenis_kunjungan_top"><strong>Jenis Kartu:</strong></label>
+                    <select name="jenis_kunjungan" id="jenis_kunjungan_top" onchange="syncJaminan('top')" required>
+                        <option value="Umum">Umum</option>
+                        <option value="BPJS">BPJS</option>
+                    </select>
+                    <input type="text" name="no_bpjs" id="no_bpjs_top" placeholder="Nomor BPJS" style="display: none;">
+                </div>
+                <div style="margin-top: 10px;">
+                    <button type="submit" class="btn-konfirmasi">
+                        <i class="fa-solid fa-ticket"></i> Konfirmasi & Ambil Nomor Antrean
+                    </button>
+                </div>
+            </form>
         </div>
 
         <section class="section-card">
@@ -180,9 +211,20 @@ $detail = $data_klaster_detail[$klaster_id] ?? $data_klaster_detail[1];
             </table>
 
             <div class="action-footer">
-                <a href="api/proses-antrean.php?klaster_id=<?php echo $klaster['id']; ?>" class="btn-konfirmasi">
-                    <i class="fa-solid fa-check-circle"></i> Lanjut Ambil Nomor Antrean Sekarang
-                </a>
+                <form method="POST" action="api/proses-antrean.php">
+                    <input type="hidden" name="klaster_id" value="<?php echo (int) $klaster['id']; ?>">
+                    <div class="jaminan-box" style="justify-content: center; margin-bottom: 12px;">
+                        <label for="jenis_kunjungan_bottom"><strong>Jenis Kartu:</strong></label>
+                        <select name="jenis_kunjungan" id="jenis_kunjungan_bottom" onchange="syncJaminan('bottom')" required>
+                            <option value="Umum">Umum</option>
+                            <option value="BPJS">BPJS</option>
+                        </select>
+                        <input type="text" name="no_bpjs" id="no_bpjs_bottom" placeholder="Nomor BPJS" style="display: none;">
+                    </div>
+                    <button type="submit" class="btn-konfirmasi">
+                        <i class="fa-solid fa-check-circle"></i> Lanjut Ambil Nomor Antrean Sekarang
+                    </button>
+                </form>
             </div>
         </section>
     </main>
@@ -190,6 +232,36 @@ $detail = $data_klaster_detail[$klaster_id] ?? $data_klaster_detail[1];
     <footer>
         &copy; 2026 SIPANTAS - UPTD Puskesmas Sei Taiwan. All Rights Reserved.
     </footer>
+
+    <script>
+    function syncJaminan(source) {
+        const topSelect = document.getElementById('jenis_kunjungan_top');
+        const bottomSelect = document.getElementById('jenis_kunjungan_bottom');
+        const topInput = document.getElementById('no_bpjs_top');
+        const bottomInput = document.getElementById('no_bpjs_bottom');
+
+        const activeSelect = source === 'top' ? topSelect : bottomSelect;
+        const otherSelect = source === 'top' ? bottomSelect : topSelect;
+        otherSelect.value = activeSelect.value;
+
+        const isBpjs = activeSelect.value === 'BPJS';
+        topInput.style.display = isBpjs ? 'inline-block' : 'none';
+        bottomInput.style.display = isBpjs ? 'inline-block' : 'none';
+        topInput.required = isBpjs;
+        bottomInput.required = isBpjs;
+
+        if (!isBpjs) {
+            topInput.value = '';
+            bottomInput.value = '';
+        }
+
+        if (source === 'top') {
+            bottomInput.value = topInput.value;
+        } else {
+            topInput.value = bottomInput.value;
+        }
+    }
+    </script>
 
 </body>
 </html>

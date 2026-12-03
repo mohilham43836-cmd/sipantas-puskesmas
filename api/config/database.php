@@ -1,15 +1,14 @@
 <?php
 // File: api/config/database.php
-
 class DatabasePDO {
     private static ?PDO $instance = null;
 
     public static function getConnection(): PDO {
         if (self::$instance === null) {
-            $host = '127.0.0.1';
-            $db   = 'sipantas';
-            $user = 'root';
-            $pass = '';
+            $host = 'sql210.infinityfree.com';
+            $db   = 'if0_43532037_sipantas';
+            $user = 'if0_43532037';
+            $pass = '4pMepG2sr910Rrd';
             $charset = 'utf8mb4';
 
             $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
@@ -29,3 +28,4 @@ class DatabasePDO {
         return self::$instance;
     }
 }
+

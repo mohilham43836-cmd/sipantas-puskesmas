@@ -7,11 +7,22 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'warga') {
     exit;
 }
 
-$user_id    = $_SESSION['user_id'];
-$klaster_id = $_GET['klaster_id'] ?? null;
+$user_id = (int)$_SESSION['user_id'];
+$raw_klaster_id = $_POST['klaster_id'] ?? ($_GET['klaster_id'] ?? null);
+$klaster_id = filter_var($raw_klaster_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-if (!$klaster_id) {
+if ($klaster_id === false || $klaster_id === null) {
+    http_response_code(400);
     echo "<script>alert('Klaster tidak valid!'); window.location.href = '../dashboard-pengguna.php';</script>";
+    exit;
+}
+
+$jenis_raw = $_POST['jenis_kunjungan'] ?? 'Umum';
+$jenis_kunjungan = ($jenis_raw === 'BPJS') ? 'BPJS' : 'Umum';
+$no_bpjs = ($jenis_kunjungan === 'BPJS') ? trim($_POST['no_bpjs'] ?? '') : null;
+
+if ($jenis_kunjungan === 'BPJS' && empty($no_bpjs)) {
+    echo "<script>alert('Nomor BPJS wajib diisi jika memilih kartu BPJS!'); window.history.back();</script>";
     exit;
 }
 
@@ -55,25 +66,29 @@ try {
     ]);
     $nomor_urut = (int)$stmtCount->fetch(PDO::FETCH_ASSOC)['max_nomor'] + 1;
 
-    // 5. Simpan ke tabel 'antrean' sesuai kolom asli database
-    $sqlInsert = "INSERT INTO antrean (user_id, layanan_id, tanggal, nomor_antrean, status) 
-                  VALUES (:user_id, :layanan_id, :tanggal, :nomor_antrean, 'menunggu')";
+    // 5. Simpan ke tabel 'antrean' sesuai kolom database (termasuk jenis_kunjungan & no_bpjs)
+    $sqlInsert = "INSERT INTO antrean (user_id, layanan_id, jenis_kunjungan, no_bpjs, tanggal, nomor_antrean, status) 
+                  VALUES (:user_id, :layanan_id, :jenis_kunjungan, :no_bpjs, :tanggal, :nomor_antrean, 'menunggu')";
     $stmtInsert = $pdo->prepare($sqlInsert);
     $stmtInsert->execute([
-        ':user_id'       => $user_id,
-        ':layanan_id'    => $layanan_id,
-        ':tanggal'       => $hari_ini,
-        ':nomor_antrean' => $nomor_urut
+        ':user_id'         => $user_id,
+        ':layanan_id'      => $layanan_id,
+        ':jenis_kunjungan' => $jenis_kunjungan,
+        ':no_bpjs'         => $no_bpjs,
+        ':tanggal'         => $hari_ini,
+        ':nomor_antrean'   => $nomor_urut
     ]);
 
     // Format tampilan tiket untuk layar pengguna (misal: K2-001)
     $kode_tampil = 'K' . $klaster_id . '-' . sprintf('%03d', $nomor_urut);
 
     $_SESSION['bukti_antrean'] = [
-        'nama_warga'    => $_SESSION['nama'] ?? $_SESSION['username'],
-        'nama_klaster'  => $klaster['nama_klaster'],
-        'nomor_antrean' => $kode_tampil,
-        'tanggal'       => date('d-m-Y')
+        'nama_warga'      => $_SESSION['nama'] ?? $_SESSION['username'],
+        'nama_klaster'    => $klaster['nama_klaster'],
+        'jenis_kunjungan' => $jenis_kunjungan,
+        'no_bpjs'         => $no_bpjs,
+        'nomor_antrean'   => $kode_tampil,
+        'tanggal'         => date('d-m-Y')
     ];
 
     header("Location: ../bukti-antrean.php");

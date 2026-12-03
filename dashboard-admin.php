@@ -126,6 +126,7 @@ $total_pengguna = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                                     <th>Nama Pasien</th>
                                     <th>Nomor Antrean</th>
                                     <th>Layanan</th>
+                                    <th>Jenis Kartu</th>
                                     <th>Waktu</th>
                                     <th>Status</th>
                                 </tr>
@@ -141,12 +142,20 @@ $total_pengguna = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                                     ORDER BY a.id DESC LIMIT 5
                                 ")->fetchAll(PDO::FETCH_ASSOC);
                                 foreach ($antrean_terbaru as $i => $ant): 
+                                    $jenis = $ant['jenis_kunjungan'] ?? 'Umum';
+                                    $noBpjs = $ant['no_bpjs'] ?? '';
                                 ?>
                                     <tr>
                                         <td><?php echo $i + 1; ?></td>
                                         <td><?php echo htmlspecialchars($ant['nama_warga']); ?></td>
                                         <td><strong>K<?php echo $ant['layanan_id'].'-'.sprintf('%03d', $ant['nomor_antrean']); ?></strong></td>
                                         <td><?php echo htmlspecialchars($ant['nama_klaster']); ?></td>
+                                        <td>
+                                            <strong><?php echo htmlspecialchars($jenis); ?></strong>
+                                            <?php if ($jenis === 'BPJS' && !empty($noBpjs)): ?>
+                                                <br><small><?php echo htmlspecialchars($noBpjs); ?></small>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?php echo $ant['tanggal']; ?></td>
                                         <td><span class="badge badge-<?php echo $ant['status']; ?>"><?php echo $ant['status']; ?></span></td>
                                     </tr>
@@ -191,18 +200,22 @@ $total_pengguna = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <div class="table-wrap">
                         <table class="data-table">
                             <thead>
-                                <tr><th>ID</th><th>Nama Pasien</th><th>No Antrean</th><th>Klaster</th><th>Tanggal</th><th>Status</th></tr>
+                                <tr><th>ID</th><th>Nama Pasien</th><th>No Antrean</th><th>Klaster</th><th>Jenis Kartu</th><th>No. BPJS</th><th>Tanggal</th><th>Status</th></tr>
                             </thead>
                             <tbody>
                                 <?php 
                                 $all_antrean = $pdo->query("SELECT a.*, u.nama AS nama_warga, k.nama_klaster FROM antrean a JOIN users u ON a.user_id=u.id JOIN layanan l ON a.layanan_id=l.id JOIN klaster k ON l.klaster_id=k.id ORDER BY a.id DESC")->fetchAll(PDO::FETCH_ASSOC);
                                 foreach($all_antrean as $aa): 
+                                    $jenis = $aa['jenis_kunjungan'] ?? 'Umum';
+                                    $noBpjs = !empty($aa['no_bpjs']) ? $aa['no_bpjs'] : '-';
                                 ?>
                                     <tr>
                                         <td><?php echo $aa['id']; ?></td>
                                         <td><strong><?php echo htmlspecialchars($aa['nama_warga']); ?></strong></td>
                                         <td>K<?php echo $aa['layanan_id'].'-'.sprintf('%03d', $aa['nomor_antrean']); ?></td>
                                         <td><?php echo htmlspecialchars($aa['nama_klaster']); ?></td>
+                                        <td><strong><?php echo htmlspecialchars($jenis); ?></strong></td>
+                                        <td><?php echo htmlspecialchars($noBpjs); ?></td>
                                         <td><?php echo $aa['tanggal']; ?></td>
                                         <td><span class="badge badge-<?php echo $aa['status']; ?>"><?php echo $aa['status']; ?></span></td>
                                     </tr>

@@ -1,45 +1,66 @@
-
 <?php
 
-require_once "../config/database.php";
+declare(strict_types=1);
 
-$nama = "Administrator";
-$username = "admin";
-$email = "admin@sipantas.local";
-$password = "123456";
-$role = "admin";
+require_once __DIR__ . '/../config/database.php';
 
-// Periksa apakah akun sudah ada
-$check = $pdo->prepare(
-    "SELECT id FROM users WHERE username = ? OR email = ?"
-);
-
-$check->execute([$username, $email]);
-
-if ($check->fetch()) {
-    die("Akun admin sudah terdaftar.");
+if (!isset($pdo) || !($pdo instanceof PDO)) {
+    http_response_code(500);
+    exit('Koneksi database ($pdo) tidak tersedia.');
 }
 
-// Enkripsi password
-$hashedPassword = password_hash(
-    $password,
-    PASSWORD_DEFAULT
-);
+$nama     = 'Administrator';
+$username = 'admin';
+$email    = 'admin@sipantas.local';
+$role     = 'admin';
 
-// Simpan akun
-$sql = "INSERT INTO users
-        (nama, username, email, password, role)
-        VALUES (?, ?, ?, ?, ?)";
+// Ambil password dari environment variable jika tersedia, atau gunakan nilai khusus saat seeding lokal
+$plainPassword = getenv('SIPANTAS_ADMIN_PASS') ?: 'AdminSipantas#2026!';
 
-$stmt = $pdo->prepare($sql);
+try {
+    // Periksa apakah akun admin sudah terdaftar
+    $check = $pdo->prepare(
+        'SELECT id FROM users WHERE username = :username OR email = :email LIMIT 1'
+    );
+    $check->execute([
+        ':username' => $username,
+        ':email'    => $email,
+    ]);
 
-$stmt->execute([
-    $nama,
-    $username,
-    $email,
-    $hashedPassword,
-    $role
-]);
+    $existingUser = $check->fetch(PDO::FETCH_ASSOC);
+    $hashedPassword = password_hash($plainPassword, PASSWORD_DEFAULT);
 
-echo "Akun admin berhasil dibuat.";
+    if ($existingUser) {
+        // Jika akun sudah ada, perbarui password ke hash yang aman
+        $update = $pdo->prepare(
+            'UPDATE users SET nama = :nama, password = :password, role = :role WHERE id = :id'
+        );
+        $update->execute([
+            ':nama'     => $nama,
+            ':password' => $hashedPassword,
+            ':role'     => $role,
+            ':id'       => $existingUser['id'],
+        ]);
 
+        echo "Akun admin sudah ada; password berhasil diperbarui menjadi hash aman.\n";
+    } else {
+        // Buat akun admin baru
+        $insert = $pdo->prepare(
+            'INSERT INTO users (nama, username, email, password, role)
+             VALUES (:nama, :username, :email, :password, :role)'
+        );
+        $insert->execute([
+            ':nama'     => $nama,
+            ':username' => $username,
+            ':email'    => $email,
+            ':password' => $hashedPassword,
+            ':role'     => $role,
+        ]);
+
+        echo "Akun admin berhasil dibuat.\n";
+    }
+} catch (Throwable $e) {
+    http_response_code(500);
+    error_log('create_admin error: ' . $e->getMessage());
+    exit('Terjadi kesalahan saat memproses akun admin.');
+}

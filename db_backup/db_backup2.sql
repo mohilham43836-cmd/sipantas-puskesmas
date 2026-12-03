@@ -69,3 +69,7 @@ ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) NULL, ADD COLUMN reset_exp
 ALTER TABLE users 
 ADD COLUMN reset_token VARCHAR(255) NULL AFTER password,
 ADD COLUMN reset_expiry DATETIME NULL AFTER reset_token;
+
+ALTER TABLE antrean
+ADD COLUMN jenis_kunjungan ENUM('BPJS', 'Umum') NOT NULL DEFAULT 'Umum' AFTER layanan_id,
+ADD COLUMN no_bpjs VARCHAR(30) NULL AFTER jenis_kunjungan;

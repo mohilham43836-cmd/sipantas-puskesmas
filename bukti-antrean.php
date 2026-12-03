@@ -5,6 +5,8 @@ if (!isset($_SESSION['bukti_antrean'])) {
     exit;
 }
 $bukti = $_SESSION['bukti_antrean'];
+$jenis_kunjungan = $bukti['jenis_kunjungan'] ?? 'Umum';
+$no_bpjs = $bukti['no_bpjs'] ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -32,18 +34,22 @@ $bukti = $_SESSION['bukti_antrean'];
             <div class="icon-success">
                 <i class="fa-solid fa-circle-check"></i>
             </div>
-            <h2 class="ticket-title">Nomor Antrean Berhasil Disimpan</h2>
-            <p class="ticket-subtitle">Data antrean Anda telah tercatat di sistem Puskesmas Sei Taiwan</p>
+            <h2 class="ticket-title">Terima kasih telah menggunakan layanan</h2>
+            <p class="ticket-subtitle">Silakan tunggu petugas memanggil nomor antrean Anda.</p>
 
             <div class="ticket-box">
                 <span class="ticket-klaster"><?php echo htmlspecialchars($bukti['nama_klaster']); ?></span>
                 <h1 class="ticket-number"><?php echo htmlspecialchars($bukti['nomor_antrean']); ?></h1>
                 <p class="ticket-info">Pasien: <strong><?php echo htmlspecialchars($bukti['nama_warga']); ?></strong></p>
+                <p class="ticket-info">Jenis Kartu: <strong><?php echo htmlspecialchars($jenis_kunjungan); ?></strong></p>
+                <?php if ($jenis_kunjungan === 'BPJS' && !empty($no_bpjs)): ?>
+                    <p class="ticket-info">No. BPJS: <strong><?php echo htmlspecialchars($no_bpjs); ?></strong></p>
+                <?php endif; ?>
                 <p class="ticket-date">Tanggal Kunjungan: <?php echo htmlspecialchars($bukti['tanggal']); ?></p>
             </div>
 
             <p class="ticket-note">
-                Silakan tunjukkan atau cetak tiket nomor antrean ini kepada petugas loket pendaftaran saat tiba di Puskesmas.
+                Silakan tunggu petugas memanggil nomor antrean Anda atau tunjukkan tiket ini kepada petugas loket pendaftaran saat tiba di Puskesmas.
             </p>
 
             <div class="ticket-actions">

@@ -63,19 +63,31 @@ try {
         exit;
     }
 
-    // 3. HAPUS AKUN PENGGUNA
-    if ($aksi === 'hapus_user') {
-        $target_id = $_GET['id'];
-        if ($target_id == $_SESSION['user_id']) {
-            echo "<script>alert('Anda tidak dapat menghapus akun Anda sendiri yang sedang login!'); window.location.href = '../dashboard-admin.php';</script>";
-            exit;
-        }
-        $stmt = $pdo->prepare("DELETE FROM users WHERE id = :id");
-        $stmt->execute([':id' => $target_id]);
-        echo "<script>alert('Akun pengguna berhasil dihapus!'); window.location.href = '../dashboard-admin.php';</script>";
+ 
+   if ($aksi === 'hapus_user') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo "<script>alert('Metode request tidak diizinkan!'); window.location.href = '../dashboard-admin.php';</script>";
         exit;
     }
 
+    $target_id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($target_id === false || $target_id === null) {
+        http_response_code(400);
+        echo "<script>alert('ID pengguna tidak valid!'); window.location.href = '../dashboard-admin.php';</script>";
+        exit;
+    }
+
+    if ((int)$target_id === (int)$_SESSION['user_id']) {
+        echo "<script>alert('Anda tidak dapat menghapus akun Anda sendiri yang sedang login!'); window.location.href = '../dashboard-admin.php';</script>";
+        exit;
+    }
+
+    $stmt = $pdo->prepare("DELETE FROM users WHERE id = :id");
+    $stmt->execute([':id' => $target_id]);
+    echo "<script>alert('Akun pengguna berhasil dihapus!'); window.location.href = '../dashboard-admin.php';</script>";
+    exit;
+}
     // 4. GANTI NAMA PERAWAT / DOKTER PADA KLASTER
     if ($aksi === 'ganti_petugas_klaster') {
         $tim_id       = $_POST['tim_id'];
